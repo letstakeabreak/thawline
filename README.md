@@ -6,7 +6,8 @@
 
 After a snowstorm, two sidewalks on the same street can be bare and frozen at the same hour, because low winter sun reaches only one of them. Navigation apps know every shortcut and nothing about that. Thawside adds up the sun that each 4 m of sidewalk received, melts and refreezes the ice hour by hour, and routes you along the pavement that has already thawed.
 
-**Live:** https://thawside.vercel.app
+**Live:** https://thawside.vercel.app  
+**Film (57 s):** https://thawside.vercel.app/film.mp4
 
 ## What it shows
 
