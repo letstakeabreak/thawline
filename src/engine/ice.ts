@@ -143,7 +143,9 @@ export function simulate(city: City, weather: Weather, onProgress?: (p: number) 
 
         for (let sample = 0; sample < samples.count; sample++) {
           if (snowMm > 0) ice[sample] = Math.min(MAX_SNOW_RESIDUE_MM, ice[sample] + snowMm);
-          const absorbed = 0.55 * (litOut[frameBase + sample] * dni * sinAltitude + sky[sample] * dhi);
+          // Packed snow is bright and reflects most sunlight; thin wet ice lets the dark pavement show through.
+          const absorptivity = 0.6 - 0.35 * Math.min(1, ice[sample] / 3);
+          const absorbed = absorptivity * (litOut[frameBase + sample] * dni * sinAltitude + sky[sample] * dhi);
           const turbulent = turbulentCoefficient * tempC;
           const longwave = -(70 - 55 * cloud) * sky[sample];
           const heatFlux = absorbed + turbulent + longwave;

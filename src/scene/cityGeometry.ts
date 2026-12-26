@@ -38,7 +38,7 @@ export function computeExtents(city: City): SceneExtents {
   };
   include(city.bounds[0]);
   include(city.bounds[1]);
-  const pad = 48;
+  const pad = 14;
   minX -= pad;
   maxX += pad;
   minNorth -= pad;
@@ -97,10 +97,10 @@ function pushQuad(
   pushVertex(positions, colors, a[0], y1, az, top);
 }
 
-function createBuildings(city: City): THREE.Mesh {
+function createBuildings(city: City, extents: SceneExtents): THREE.Mesh {
   const positions: number[] = [];
   const colors: number[] = [];
-  const dayColor = new THREE.Color("#AEBBC6");
+  const dayColor = new THREE.Color("#F1EEE8");
   const base = new THREE.Color();
   const roof = new THREE.Color();
   const sideBottom = new THREE.Color();
@@ -110,12 +110,14 @@ function createBuildings(city: City): THREE.Mesh {
   city.buildings.forEach((building, index) => {
     const footprint = cleanFootprint(building.p);
     if (footprint.length < 3 || building.h <= 0) return;
-    const tone = 0.9 + hash01(index) * 0.16;
+    // The map is a cut-out block: leave out buildings that hang over its edge.
+    if (footprint.some((p) => p[0] < extents.minX || p[0] > extents.maxX || p[1] < extents.minNorth || p[1] > extents.maxNorth)) return;
+    const tone = 0.93 + hash01(index) * 0.07;
     base.copy(dayColor).multiplyScalar(tone);
-    roof.copy(base).multiplyScalar(1.04);
-    sideBottom.copy(base).multiplyScalar(0.58);
-    sideTop.copy(base).multiplyScalar(0.88);
-    edgeDark.copy(base).multiplyScalar(0.42);
+    roof.copy(base);
+    sideBottom.copy(base).multiplyScalar(0.74);
+    sideTop.copy(base).multiplyScalar(0.92);
+    edgeDark.copy(base).multiplyScalar(0.78);
 
     const contour = footprint.map((p) => new THREE.Vector2(p[0], p[1]));
     for (const triangle of THREE.ShapeUtils.triangulateShape(contour, [])) {
@@ -227,19 +229,28 @@ function createRoads(city: City): THREE.Mesh {
   return mesh;
 }
 
+export function blockEdges(e: SceneExtents): THREE.Plane[] {
+  return [
+    new THREE.Plane(new THREE.Vector3(1, 0, 0), -e.minX),
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), e.maxX),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), e.maxNorth),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), -e.minNorth),
+  ];
+}
+
 export function createCityScene(city: City): CitySceneParts {
   const extents = computeExtents(city);
   const group = new THREE.Group();
   const groundMaterial = new THREE.MeshStandardMaterial({ color: "#DCE6EE", roughness: 0.96, metalness: 0 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(extents.width * 1.9, extents.depth * 1.9), groundMaterial);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(extents.centerX, -0.02, extents.centerZ);
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(extents.width, 14, extents.depth), groundMaterial);
+  ground.position.set(extents.centerX, -7.02, extents.centerZ);
   ground.receiveShadow = true;
   group.add(ground);
 
   const roads = createRoads(city);
   const roadMaterial = roads.material as THREE.MeshStandardMaterial;
+  roadMaterial.clippingPlanes = blockEdges(extents);
   group.add(roads);
-  group.add(createBuildings(city));
+  group.add(createBuildings(city, extents));
   return { group, groundMaterial, roadMaterial, extents };
 }

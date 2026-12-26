@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { City, IceField, Route, Sun, XY } from "../engine/types";
-import { createCityScene, type SceneExtents } from "./cityGeometry";
+import { blockEdges, createCityScene, type SceneExtents } from "./cityGeometry";
 import { EndpointPins, RoutesLayer } from "./routes";
 import { SidewalkLayer } from "./sidewalks";
 
@@ -10,7 +10,7 @@ function smoothstep(edge0: number, edge1: number, value: number): number {
   return t * t * (3 - 2 * t);
 }
 
-export class ThawlineScene {
+export class ThawsideScene {
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: OrbitControls;
   private readonly renderer: THREE.WebGLRenderer;
@@ -29,16 +29,17 @@ export class ThawlineScene {
   private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly hit = new THREE.Vector3();
   private elapsed = 0;
+  private touched = false;
   private pointerDownX = 0;
   private pointerDownY = 0;
   private onPick: ((at: XY) => void) | null = null;
 
-  private readonly nightSky = new THREE.Color("#07101F");
+  private readonly nightSky = new THREE.Color("#33507A");
   private readonly dawnSky = new THREE.Color("#D8959D");
   private readonly noonSky = new THREE.Color("#B9D6EE");
   private readonly eveningSky = new THREE.Color("#E99A5C");
-  private readonly nightGround = new THREE.Color("#0B1118");
-  private readonly daySnow = new THREE.Color("#DCE6EE");
+  private readonly nightGround = new THREE.Color("#8FA3BC");
+  private readonly daySnow = new THREE.Color("#EEF2F5");
   private readonly sunWarm = new THREE.Color("#FFB08A");
   private readonly sunWhite = new THREE.Color("#FFFFFF");
   private readonly scratchA = new THREE.Color();
@@ -51,30 +52,21 @@ export class ThawlineScene {
     this.roadMaterial = parts.roadMaterial;
     this.scene.add(parts.group);
 
-    this.sidewalks = new SidewalkLayer(field.samples);
+    this.sidewalks = new SidewalkLayer(field.samples, blockEdges(this.extents));
     this.scene.add(this.sidewalks.mesh);
     this.scene.add(this.routes.group);
     this.scene.add(this.pins.group);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.localClippingEnabled = true;
     this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(42, 1, 0.5, 5000);
-    const aspect = Math.max(0.5, (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight));
-    const verticalFit = (this.extents.depth / 2) / Math.tan((this.camera.fov * Math.PI) / 360);
-    const horizontalFit = (this.extents.width / 2) / (Math.tan((this.camera.fov * Math.PI) / 360) * aspect);
-    const distance = Math.max(verticalFit, horizontalFit) * 1.12;
-    const direction = new THREE.Vector3(-0.56, 0.58, 0.72).normalize();
-    this.camera.position.set(
-      this.extents.centerX + direction.x * distance,
-      direction.y * distance,
-      this.extents.centerZ + direction.z * distance,
-    );
-
+    this.camera = new THREE.PerspectiveCamera(26, 1, 20, 6000);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(this.extents.centerX, 0, this.extents.centerZ);
     this.controls.enableDamping = true;
@@ -82,12 +74,10 @@ export class ThawlineScene {
     this.controls.minPolarAngle = 0.16;
     this.controls.maxPolarAngle = 1.42;
     this.controls.minDistance = 55;
-    this.controls.maxDistance = distance * 2.2;
     this.controls.screenSpacePanning = false;
-    this.controls.update();
+    this.controls.addEventListener("start", () => { this.touched = true; });
 
-    this.scene.fog = new THREE.Fog("#07101F", distance * 0.72, distance * 2.4);
-    this.scene.background = new THREE.Color("#07101F");
+    this.scene.background = new THREE.Color("#0B1118");
     this.scene.add(this.hemisphere);
 
     this.sunLight.castShadow = true;
@@ -117,8 +107,8 @@ export class ThawlineScene {
     this.updateSun(sun);
   }
 
-  setRoutes(shortest: Route | null, thawline: Route | null): void {
-    this.routes.setRoutes(shortest, thawline);
+  setRoutes(shortest: Route | null, thawside: Route | null): void {
+    this.routes.setRoutes(shortest, thawside);
   }
 
   setEndpoints(a: XY | null, b: XY | null): void {
@@ -129,12 +119,28 @@ export class ThawlineScene {
     this.onPick = callback;
   }
 
+  /** Frames the whole block for the current shape of the window. */
+  private fit(aspect: number): void {
+    const half = Math.tan((this.camera.fov * Math.PI) / 360);
+    const vertical = this.extents.depth / 2 / half;
+    const horizontal = this.extents.width / 2 / (half * aspect);
+    const distance = Math.max(vertical * 1.2, horizontal * 1.22);
+    const direction = new THREE.Vector3(-0.1, 1.25, 0.72).normalize();
+    this.camera.position.set(this.extents.centerX, 0, this.extents.centerZ).addScaledVector(direction, distance);
+    this.controls.maxDistance = distance * 2.2;
+    this.controls.update();
+  }
+
   private readonly resize = (): void => {
     const canvas = this.renderer.domElement;
     const width = canvas.parentElement?.clientWidth || window.innerWidth;
     const height = canvas.parentElement?.clientHeight || window.innerHeight;
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / Math.max(1, height);
+    // Keep the block clear of the comparison on the right and the time strip at the bottom.
+    if (window.innerWidth > 900) this.camera.setViewOffset(width, height, 165, 34, width, height);
+    else this.camera.clearViewOffset();
+    if (!this.touched) this.fit(this.camera.aspect);
     this.camera.updateProjectionMatrix();
   };
 
@@ -162,23 +168,18 @@ export class ThawlineScene {
 
     this.scratchA.copy(this.nightSky).lerp(this.noonSky, day);
     this.scratchA.lerp(warm, horizon * 0.48);
-    if (this.scene.background instanceof THREE.Color) this.scene.background.copy(this.scratchA);
-    if (this.scene.fog instanceof THREE.Fog) {
-      this.scene.fog.color.copy(this.scratchA).lerp(this.daySnow, day * 0.16);
-      this.scene.fog.near = 620 + day * 260;
-      this.scene.fog.far = 1450 + day * 850;
-    }
 
     this.groundMaterial.color.copy(this.nightGround).lerp(this.daySnow, day);
-    this.roadMaterial.color.copy(this.groundMaterial.color).multiplyScalar(0.58);
-    this.hemisphere.intensity = 0.28 + day * 0.58;
+    this.roadMaterial.color.copy(this.groundMaterial.color).multiplyScalar(0.8);
+    this.hemisphere.intensity = 0.62 + day * 0.98;
     this.hemisphere.color.copy(this.scratchA);
     this.hemisphere.groundColor.copy(this.groundMaterial.color).multiplyScalar(0.65);
 
     const sunlight = smoothstep(0, 15, altitudeDegrees);
-    this.sunLight.intensity = sunlight * 2.35;
+    this.sunLight.intensity = sunlight * 3.3;
     this.scratchB.copy(this.sunWarm).lerp(this.sunWhite, smoothstep(4, 18, altitudeDegrees));
     this.sunLight.color.copy(this.scratchB);
+    this.renderer.shadowMap.needsUpdate = true;
     const distance = 820;
     const east = sun.dir[0];
     const north = sun.dir[1];

@@ -6,16 +6,16 @@ export class SidewalkLayer {
   private readonly colorArray: Float32Array;
   private readonly colorAttribute: THREE.BufferAttribute;
   private readonly sampleCount: number;
-  private readonly iceColor = new THREE.Color("#5CC8FF");
-  private readonly bareColor = new THREE.Color("#F2B56B");
+  private readonly iceColor = new THREE.Color("#1E9BFF");
+  private readonly bareColor = new THREE.Color("#E8A048");
 
-  constructor(samples: Samples) {
+  constructor(samples: Samples, edges: THREE.Plane[]) {
     this.sampleCount = samples.count;
     const positions = new Float32Array(samples.count * 2 * 3);
     const normals = new Float32Array(samples.count * 2 * 3);
     const colors = new Float32Array(samples.count * 2 * 3);
     const indices: number[] = [];
-    const halfWidth = 1.5;
+    const halfWidth = 2.4;
 
     for (let e = 0; e < samples.first.length - 1; e += 1) {
       const start = samples.first[e];
@@ -66,18 +66,15 @@ export class SidewalkLayer {
     this.colorArray = colors;
     geometry.setAttribute("color", this.colorAttribute);
     geometry.setIndex(indices);
-    const material = new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshBasicMaterial({
+      // Unlit on purpose: the colour is data and has to mean the same in sun, shade and at night.
       vertexColors: true,
-      roughness: 0.74,
-      metalness: 0,
-      emissive: new THREE.Color("#183244"),
-      emissiveIntensity: 0.24,
+      clippingPlanes: edges,
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
     this.mesh = new THREE.Mesh(geometry, material);
-    this.mesh.receiveShadow = true;
   }
 
   update(field: IceField, frame: number): void {

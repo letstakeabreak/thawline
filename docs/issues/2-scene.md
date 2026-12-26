@@ -9,11 +9,11 @@ The engine is written in parallel. Until it lands, `src/mock.ts` provides the sa
 2. Ground: snow plane, roads as slightly darker ribbons with width by class (primary 16 m, secondary 13, tertiary 11, residential 9).
 3. Sidewalks: one ribbon mesh 3 m wide from `Samples`, vertex colours updated per frame from `field.ice`: ice colour when icy, bare colour when thawed, smooth blend between 0 and 1.5 mm, slightly emissive so it reads at night. Update must not allocate.
 4. Sun: one DirectionalLight with a 4096 shadow map covering the map, PCF soft, direction from `sunAt`. Hemisphere light, fog and background follow altitude as in the design file.
-5. Routes: two ribbons above the ground, 4 m wide for Thawline, 3 m for Shortest, icy stretches dashed. A and B pins with letters. Animate a small walker dot along each route.
+5. Routes: two ribbons above the ground, 4 m wide for Thawside, 3 m for Shortest, icy stretches dashed. A and B pins with letters. Animate a small walker dot along each route.
 6. Camera: perspective, OrbitControls with damping, polar limit so it never goes under the ground, start at an oblique view from the south-west that fits the whole map. Pixel ratio capped at 2.
 
 **Interface:** exactly the elements in the design file, plain TypeScript and CSS, custom controls (no native range look). Loading state shows simulation progress as "Replaying the storm... 42%". An error state with a retry button. Layout works at 1440x900 and 390x844 (on narrow screens the comparison sits above the time strip).
 
-Expose `window.thawline = { setFrame(n), setRoute(a, b), setCaution(c), play(), pause(), camera, controls, ready }` for recording a demo.
+Expose `window.thawside = { setFrame(n), setRoute(a, b), setCaution(c), play(), pause(), camera, controls, ready }` for recording a demo.
 
 **Done when** `npm run build` passes with the mock and with the engine, there are no console errors, and dragging the time strip stays above 40 fps on a laptop. Do not add features that are not listed.

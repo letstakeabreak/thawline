@@ -7,6 +7,8 @@ const MAX_POINTS = 2048;
 class RouteRibbon {
   readonly group = new THREE.Group();
   private readonly geometry: THREE.BufferGeometry;
+  private readonly casingGeometry = new THREE.BufferGeometry();
+  private readonly casingAttribute = new THREE.BufferAttribute(new Float32Array(MAX_POINTS * 6), 3);
   private readonly positions: Float32Array;
   private readonly along: Float32Array;
   private readonly iceAttribute: Float32Array;
@@ -21,7 +23,7 @@ class RouteRibbon {
   private pointCount = 0;
   private totalLength = 0;
 
-  constructor(color: string, width: number, height: number) {
+  constructor(color: string, width: number, height: number, order: number) {
     this.width = width;
     this.height = height;
     this.positions = new Float32Array(MAX_POINTS * 2 * 3);
@@ -44,6 +46,10 @@ class RouteRibbon {
     this.geometry.setAttribute("ice", this.iceValuesAttribute);
     this.geometry.setIndex(indices);
     this.geometry.setDrawRange(0, 0);
+    this.casingAttribute.setUsage(THREE.DynamicDrawUsage);
+    this.casingGeometry.setAttribute("position", this.casingAttribute);
+    this.casingGeometry.setIndex(indices);
+    this.casingGeometry.setDrawRange(0, 0);
 
     const material = new THREE.ShaderMaterial({
       uniforms: {
@@ -67,24 +73,31 @@ class RouteRibbon {
         varying float vAlong;
         varying float vIce;
         void main() {
-          if (vIce >= uSlippery && mod(vAlong, 3.4) > 1.9) discard;
-          gl_FragColor = vec4(uColor, 0.96);
+          if (vIce >= uSlippery && mod(vAlong, 17.0) > 10.0) discard;
+          gl_FragColor = vec4(uColor, 1.0);
+          #include <colorspace_fragment>
         }
       `,
       transparent: true,
       depthWrite: false,
+      depthTest: false,
       side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(this.geometry, material);
-    mesh.renderOrder = 3;
+    mesh.renderOrder = order + 1;
+    const casing = new THREE.Mesh(this.casingGeometry, new THREE.MeshBasicMaterial({ color: "#FFFFFF", transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide }));
+    casing.renderOrder = order;
+    casing.frustumCulled = false;
+    mesh.frustumCulled = false;
+    this.group.add(casing);
     this.group.add(mesh);
 
     this.walker = new THREE.Mesh(
-      new THREE.SphereGeometry(1.55, 20, 14),
-      new THREE.MeshBasicMaterial({ color: "#F4F7FA" }),
+      new THREE.SphereGeometry(8, 20, 14),
+      new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }),
     );
     this.walker.visible = false;
-    this.walker.renderOrder = 4;
+    this.walker.renderOrder = 8;
     this.group.add(this.walker);
   }
 
@@ -93,6 +106,7 @@ class RouteRibbon {
       this.pointCount = 0;
       this.totalLength = 0;
       this.geometry.setDrawRange(0, 0);
+      this.casingGeometry.setDrawRange(0, 0);
       this.walker.visible = false;
       return;
     }
@@ -129,6 +143,9 @@ class RouteRibbon {
       this.positions[out + 3] = x - nx * half;
       this.positions[out + 4] = this.height;
       this.positions[out + 5] = -(north - ny * half);
+      const edge = half + 2.2;
+      this.casingAttribute.setXYZ(i * 2, x + nx * edge, this.height, -(north + ny * edge));
+      this.casingAttribute.setXYZ(i * 2 + 1, x - nx * edge, this.height, -(north - ny * edge));
       const attributeIndex = i * 2;
       const ice = route.ice[i] ?? 0;
       this.along[attributeIndex] = this.cumulative[i];
@@ -140,12 +157,14 @@ class RouteRibbon {
     this.alongAttribute.needsUpdate = true;
     this.iceValuesAttribute.needsUpdate = true;
     this.geometry.setDrawRange(0, (count - 1) * 6);
+    this.casingAttribute.needsUpdate = true;
+    this.casingGeometry.setDrawRange(0, (count - 1) * 6);
     this.walker.visible = true;
   }
 
   animateWalker(elapsedSeconds: number): void {
     if (this.pointCount < 2 || this.totalLength <= 0) return;
-    const target = (elapsedSeconds * 16) % this.totalLength;
+    const target = (elapsedSeconds * 60) % this.totalLength;
     let i = 1;
     while (i < this.pointCount - 1 && this.cumulative[i] < target) i += 1;
     const before = this.cumulative[i - 1];
@@ -155,28 +174,28 @@ class RouteRibbon {
     const b = i * 2;
     const x = this.points[a] + (this.points[b] - this.points[a]) * t;
     const north = this.points[a + 1] + (this.points[b + 1] - this.points[a + 1]) * t;
-    this.walker.position.set(x, this.height + 1.7, -north);
+    this.walker.position.set(x, this.height + 6, -north);
   }
 }
 
 export class RoutesLayer {
   readonly group = new THREE.Group();
-  readonly shortest = new RouteRibbon("#FF5D5D", 3, 0.18);
-  readonly thawline = new RouteRibbon("#FFE08A", 4, 0.27);
+  readonly shortest = new RouteRibbon("#E3203C", 7, 0.3, 3);
+  readonly thawside = new RouteRibbon("#0A8F5B", 9, 0.4, 5);
 
   constructor() {
     this.group.add(this.shortest.group);
-    this.group.add(this.thawline.group);
+    this.group.add(this.thawside.group);
   }
 
-  setRoutes(shortest: Route | null, thawline: Route | null): void {
+  setRoutes(shortest: Route | null, thawside: Route | null): void {
     this.shortest.setRoute(shortest);
-    this.thawline.setRoute(thawline);
+    this.thawside.setRoute(thawside);
   }
 
   animate(elapsedSeconds: number): void {
     this.shortest.animateWalker(elapsedSeconds);
-    this.thawline.animateWalker(elapsedSeconds);
+    this.thawside.animateWalker(elapsedSeconds);
   }
 }
 
@@ -219,7 +238,7 @@ export class EndpointPins {
 
   constructor() {
     for (const sprite of [this.a, this.b]) {
-      sprite.scale.set(15, 19, 1);
+      sprite.scale.set(64, 80, 1);
       sprite.center.set(0.5, 0.12);
       sprite.renderOrder = 10;
       this.group.add(sprite);

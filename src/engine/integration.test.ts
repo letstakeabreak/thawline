@@ -39,4 +39,22 @@ describe("real city integration", () => {
       expect(careful!.icyMetres).toBeLessThanOrEqual(shortest!.icyMetres + 1e-7);
     }
   });
+
+  it("draws the same icy metres that it reports, including ice in the middle of a block", () => {
+    const edges = city.edges.length;
+    for (const frame of [february24at14, february24at14 + 15]) {
+      for (let k = 0; k < 20; k++) {
+        const [from] = city.edges[(k * 397) % edges];
+        const [, to] = city.edges[(k * 811 + 101) % edges];
+        const r = route(city, field, frame, from, to, 0)!;
+        expect(r.ice.length).toBe(r.path.length);
+        let drawn = 0;
+        for (let i = 1; i < r.path.length; i++) {
+          const length = Math.hypot(r.path[i][0] - r.path[i - 1][0], r.path[i][1] - r.path[i - 1][1]);
+          drawn += length * ((Number(r.ice[i] >= SLIPPERY_MM) + Number(r.ice[i - 1] >= SLIPPERY_MM)) / 2);
+        }
+        expect(Math.abs(drawn - r.icyMetres)).toBeLessThan(0.08 * r.metres + 10);
+      }
+    }
+  });
 });

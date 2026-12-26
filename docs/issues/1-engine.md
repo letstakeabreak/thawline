@@ -6,7 +6,7 @@ Implement the engine described in `docs/MODEL.md` against the contract in `src/e
 1. `sun.ts`: solar altitude and azimuth from UTC time and lat/lon (NOAA equations). Weather hours are local, `utcOffsetHours` converts them.
 2. `shade.ts`: rasterise building footprints into a 1 m height grid (scanline fill, max height). Ray march from pavement height 0 towards the sun, step 1 m near and growing, stop above the tallest roof. Skip the building cell the sample itself may touch: samples are on sidewalks, but a footprint can overlap by a metre, so start at the nearest free cell within 3 m. Sky view fraction from 16 azimuths.
 3. `ice.ts`: `buildSamples` and `simulate`, 30 minute frames, sub-step 10 minutes, hourly weather interpolated linearly (snowfall spread evenly over its hour). Target: under 4 s for the bundled city in Node.
-4. `route.ts`: `nearestNode`, Dijkstra with a binary heap. Edge cost = length * (1 + k(caution) * icy share of the edge), k from 0 at caution 0 to about 12 at caution 1. Stats follow the comments in `types.ts`.
+4. `route.ts`: `nearestNode`, Dijkstra with a binary heap. Edge cost = length * (1 + k(caution) * icy share of the edge), k = 12 * caution². Stats follow the comments in `types.ts`.
 5. `worker.ts`: receives `{ city, weather }`, posts `{ type: "progress", value }` and `{ type: "done", field }` with transferable buffers. `client.ts`: `simulateInWorker(city, weather, onProgress): Promise<IceField>`.
 6. `index.ts`: re-exports everything in the `Engine` interface plus `simulateInWorker`.
 

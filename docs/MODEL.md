@@ -5,7 +5,8 @@ State per sample, in mm of water equivalent: `ice`, `film` (meltwater still on t
 Each step of `dt` seconds, with air temperature T (°C), wind v (m/s), cloud fraction c, direct normal irradiance DNI, diffuse irradiance DHI:
 
 ```
-absorbed  = 0.55 * ( lit * DNI * sin(altitude) + sky * DHI )      W/m²
+alpha     = 0.60 - 0.35 * min(1, ice / 3 mm)                     packed snow reflects, thin ice shows dark pavement
+absorbed  = alpha * ( lit * DNI * sin(altitude) + sky * DHI )     W/m²
 turbulent = (6 + 4 * v_street) * (T - 0)                          v_street = 0.35 * v
 longwave  = -(70 - 55 * c) * sky                                  net loss to a clear sky
 Q = absorbed + turbulent + longwave
