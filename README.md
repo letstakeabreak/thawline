@@ -14,13 +14,13 @@ The East Village in New York, replayed through the storm of 22 and 23 February 2
 
 | Tuesday 24 February 2026 | Modelled result |
 |---|---|
-| Sidewalk with likely ice at 8:00 | 87% |
-| Sidewalk with likely ice at 14:00 | 35% |
-| Example walk, shortest route | 1,346 m, of which 827 m on ice |
-| Example walk, Thawside route | 1,502 m, of which 47 m on ice |
-| 964 random walks over 500 m, median ice | 247 m down to 43 m, for 37 m of extra walking |
+| Sidewalk with likely ice at 8:00 | 95% |
+| Sidewalk with likely ice at 14:00 | 34% |
+| Example walk, shortest route | 1,064 m, of which 659 m on ice |
+| Example walk, Thawside route | 1,067 m, of which 186 m on ice |
+| 896 random walks over 500 m, median ice | 224 m down to 40 m, for 36 m of extra walking |
 
-The example walk is one of the best cases, so read the last row for the typical one. `npm test` reproduces the percentages and the last row.
+The example is only 3 m longer because Thawside walks one block over, along streets that got more sun. It is one of the better cases, so read the last row for the typical one. `npm test` reproduces every number in this table.
 
 ## Real and modelled
 
@@ -31,7 +31,7 @@ The example walk is one of the best cases, so read the last row for the typical 
 ## How it works
 
 1. `scripts/bake.py` turns the raw OpenStreetMap and weather files into two JSON files.
-2. The engine rasterises roofs into a 1 m height grid, marches a ray towards the sun from 11,672 points on the sidewalks for every half hour, and runs the ice balance. The whole six days take well under a second, in a web worker.
+2. The engine rasterises roofs into a 1 m height grid, marches a ray towards the sun from 8,624 points on the sidewalks for every half hour, and runs the ice balance. The whole six days take well under a second, in a web worker.
 3. A Dijkstra search treats icy metres as longer than bare ones. The slider sets how much longer.
 4. three.js draws the block with the same sun, so the shadows you see come from the same position as the melting.
 

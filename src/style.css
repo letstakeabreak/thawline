@@ -242,7 +242,7 @@ input {
   left: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 126px;
+  grid-template-columns: 52px minmax(0, 1fr) 150px;
   gap: 18px;
   align-items: stretch;
   grid-template-rows: minmax(0, 1fr);
@@ -335,6 +335,7 @@ input {
 
 .clock-time {
   display: block;
+  white-space: nowrap;
   margin-top: 3px;
   color: #f4f7fa;
   font-size: 29px;

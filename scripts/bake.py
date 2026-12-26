@@ -24,8 +24,10 @@ for e in els:
 ways = [e for e in els if e["tags"].get("highway") in ("footway", "pedestrian", "path", "steps")]
 for w in ways: w["nodes"] = [(p["lat"], p["lon"]) for p in w["geometry"]]  # shared OSM nodes have identical coordinates
 adj = collections.defaultdict(set)
+inside = lambda n: S <= n[0] <= N and W <= n[1] <= E
 for w in ways:
-    for a, b in zip(w["nodes"], w["nodes"][1:]): adj[a].add(b); adj[b].add(a)
+    for a, b in zip(w["nodes"], w["nodes"][1:]):
+        if inside(a) and inside(b): adj[a].add(b); adj[b].add(a)
 seen, best = set(), set()
 for n in adj:
     if n in seen: continue
@@ -42,7 +44,7 @@ edges, done = [], set()
 for w in ways:
     for a, b in zip(w["nodes"], w["nodes"][1:]):
         k = (min(a, b), max(a, b))
-        if a in ids and a != b and k not in done:
+        if a in ids and b in ids and a != b and k not in done:
             done.add(k); edges.append([ids[a], ids[b], KIND.get(w["tags"].get("footway"), "walk")])
 roads = [{"k": e["tags"]["highway"], "n": e["tags"].get("name", ""), "p": [xy(p) for p in e["geometry"]]}
          for e in els if e["tags"].get("highway") in ("primary", "secondary", "tertiary", "residential", "living_street", "primary_link")]

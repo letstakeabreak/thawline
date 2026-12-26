@@ -4,3 +4,4 @@ dist
 .devin
 *.log
 .vercel
+.env*

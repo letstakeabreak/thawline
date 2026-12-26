@@ -28,4 +28,4 @@
 - Never signal ice by colour alone: icy stretches of a route are dashed.
 
 ## Default view
-A = near E 9th St and 3rd Ave side, B = south-east corner near E Houston and Ave A, chosen so the two routes clearly differ. Default time: Tuesday Feb 24, 2026, 14:00.
+A on the west edge of the map, B on the east edge. The two routes are almost the same length, one block apart. Default time: Tuesday Feb 24, 2026, 14:00.

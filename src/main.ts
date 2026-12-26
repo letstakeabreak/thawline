@@ -18,6 +18,8 @@ interface ThawsideApi {
   camera: PerspectiveCamera | null;
   controls: OrbitControls | null;
   ready: boolean;
+  /** For recording: hide pins and routes. */
+  view: ThawsideScene | null;
 }
 
 declare global {
@@ -47,6 +49,7 @@ window.thawside = {
   camera: null,
   controls: null,
   ready: false,
+  view: null,
 };
 
 function must<T extends HTMLElement>(id: string): T {
@@ -104,8 +107,8 @@ function initialize(city: City, weather: Weather, field: IceField): void {
     },
   });
 
-  let a = nearestNode(city, [331.7, -432]);
-  let b = nearestNode(city, [-331.9, 396.7]);
+  let a = nearestNode(city, [-381.9, 269.3]);
+  let b = nearestNode(city, [456.3, 174.9]);
   let caution = 0.5;
   let frame = Math.min(Math.max(frameForLocalTime(weather, "2026-02-24T14:00", field.stepMinutes), 0), field.frames - 1);
   let playing = false;
@@ -200,6 +203,7 @@ function initialize(city: City, weather: Weather, field: IceField): void {
   window.thawside.pause = pause;
   window.thawside.camera = scene.camera;
   window.thawside.controls = scene.controls;
+  window.thawside.view = scene;
   window.thawside.ready = true;
   playImplementation = play;
   pauseImplementation = pause;
