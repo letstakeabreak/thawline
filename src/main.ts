@@ -1,7 +1,7 @@
 import "./style.css";
-import { nearestNode, route, simulateInWorker, sunAt } from "./mock";
+import { nearestNode, route, simulateInWorker, sunAt } from "./engine";
 import type { City, IceField, Weather, XY } from "./engine/types";
-import { ThawlineScene } from "./scene/scene";
+import { ThawsideScene } from "./scene/scene";
 import { Comparison } from "./ui/comparison";
 import { TimeStrip } from "./ui/timeStrip";
 import type { PerspectiveCamera } from "three";
@@ -9,7 +9,7 @@ import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 type Endpoint = number | XY;
 
-interface ThawlineApi {
+interface ThawsideApi {
   setFrame: (frame: number) => void;
   setRoute: (a: Endpoint, b: Endpoint) => void;
   setCaution: (caution: number) => void;
@@ -18,11 +18,13 @@ interface ThawlineApi {
   camera: PerspectiveCamera | null;
   controls: OrbitControls | null;
   ready: boolean;
+  /** For recording: hide pins and routes. */
+  view: ThawsideScene | null;
 }
 
 declare global {
   interface Window {
-    thawline: ThawlineApi;
+    thawside: ThawsideApi;
   }
 }
 
@@ -32,7 +34,7 @@ let pendingCaution: number | null = null;
 let playImplementation: () => void = () => undefined;
 let pauseImplementation: () => void = () => undefined;
 
-window.thawline = {
+window.thawside = {
   setFrame: (frame) => {
     pendingFrame = frame;
   },
@@ -47,6 +49,7 @@ window.thawline = {
   camera: null,
   controls: null,
   ready: false,
+  view: null,
 };
 
 function must<T extends HTMLElement>(id: string): T {
@@ -84,7 +87,7 @@ function initialize(city: City, weather: Weather, field: IceField): void {
   const container = must<HTMLElement>("app");
   const comparisonElement = must<HTMLElement>("comparison");
   const timeElement = must<HTMLElement>("time-ui");
-  const scene = new ThawlineScene(container, city, field);
+  const scene = new ThawsideScene(container, city, field);
   const comparison = new Comparison(comparisonElement, (value) => setCaution(value));
   const strip = new TimeStrip({
     strip: must<HTMLElement>("strip"),
@@ -104,13 +107,15 @@ function initialize(city: City, weather: Weather, field: IceField): void {
     },
   });
 
-  let a = nearestNode(city, [-30, 430]);
-  let b = nearestNode(city, [45, -320]);
-  let caution = 0.65;
+  let a = nearestNode(city, [-381.9, 269.3]);
+  let b = nearestNode(city, [456.3, 174.9]);
+  let caution = 0.5;
   let frame = Math.min(Math.max(frameForLocalTime(weather, "2026-02-24T14:00", field.stepMinutes), 0), field.frames - 1);
   let playing = false;
   let selecting: "a" | "b" = "a";
-  let playbackRemainder = 0;
+  let time = frame;
+  let started = false;
+  let stopAt = field.frames - 1;
   let lastTick = performance.now();
 
   if (pendingRoute) {
@@ -136,16 +141,21 @@ function initialize(city: City, weather: Weather, field: IceField): void {
 
   function updateRoutes(): void {
     const shortest = route(city, field, frame, a, b, 0);
-    const thawline = route(city, field, frame, a, b, caution);
-    scene.setRoutes(shortest, thawline);
-    comparison.update(shortest, thawline);
+    const thawside = route(city, field, frame, a, b, caution);
+    scene.setRoutes(shortest, thawside);
+    comparison.update(shortest, thawside);
   }
 
   function setFrame(nextFrame: number): void {
-    frame = Math.min(Math.max(Math.round(nextFrame), 0), field.frames - 1);
-    scene.setFrame(field, frame, sunAt(city, weather, frame, field.stepMinutes));
-    updateRoutes();
-    strip.setFrame(frame);
+    const at = Math.min(Math.max(nextFrame, 0), field.frames - 1);
+    const changed = Math.round(at) !== frame || !started;
+    started = true;
+    time = at;
+    frame = Math.round(at);
+    // Shadows move continuously. Ice and routes change once per simulated half hour.
+    scene.setFrame(field, frame, sunAt(city, weather, at, field.stepMinutes));
+    if (changed) updateRoutes();
+    strip.setFrame(at);
   }
 
   function setRoute(nextA: Endpoint, nextB: Endpoint): void {
@@ -172,7 +182,7 @@ function initialize(city: City, weather: Weather, field: IceField): void {
 
   function pause(): void {
     playing = false;
-    playbackRemainder = 0;
+    stopAt = field.frames - 1;
     strip.setPlaying(false);
   }
 
@@ -180,26 +190,21 @@ function initialize(city: City, weather: Weather, field: IceField): void {
     const elapsed = Math.min(0.1, (now - lastTick) / 1000);
     lastTick = now;
     if (playing) {
-      const framesPerSecond = 10;
-      playbackRemainder += elapsed * framesPerSecond;
-      const steps = Math.floor(playbackRemainder);
-      if (steps > 0) {
-        playbackRemainder -= steps;
-        setFrame(frame + steps);
-        if (frame >= field.frames - 1) pause();
-      }
+      setFrame(Math.min(time + elapsed * 2.4, stopAt));
+      if (time >= stopAt) pause();
     }
     requestAnimationFrame(tick);
   }
 
-  window.thawline.setFrame = setFrame;
-  window.thawline.setRoute = setRoute;
-  window.thawline.setCaution = setCaution;
-  window.thawline.play = play;
-  window.thawline.pause = pause;
-  window.thawline.camera = scene.camera;
-  window.thawline.controls = scene.controls;
-  window.thawline.ready = true;
+  window.thawside.setFrame = setFrame;
+  window.thawside.setRoute = setRoute;
+  window.thawside.setCaution = setCaution;
+  window.thawside.play = play;
+  window.thawside.pause = pause;
+  window.thawside.camera = scene.camera;
+  window.thawside.controls = scene.controls;
+  window.thawside.view = scene;
+  window.thawside.ready = true;
   playImplementation = play;
   pauseImplementation = pause;
 
@@ -241,7 +246,12 @@ function initialize(city: City, weather: Weather, field: IceField): void {
 
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     window.setTimeout(() => {
-      if (window.thawline.ready && !playing) play();
+      // Opening shot: the first clear morning after the storm, dawn to mid afternoon.
+      if (playing || pendingFrame !== null) return;
+      stopAt = frame;
+      setFrame(frame - 16);
+      playing = true;
+      strip.setPlaying(true);
     }, 500);
   }
 }

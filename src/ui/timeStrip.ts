@@ -102,8 +102,8 @@ export class TimeStrip {
       if (altitudeAt(frame) < 0) context.fillRect(x, 0, 2, height);
     }
 
-    const chartTop = 9;
-    const chartBottom = height - 20;
+    const chartTop = 20;
+    const chartBottom = height - 12;
     const chartHeight = Math.max(12, chartBottom - chartTop);
     let minTemp = 0;
     let maxTemp = 0;
@@ -148,6 +148,15 @@ export class TimeStrip {
       else context.lineTo(x, y);
     }
     context.stroke();
+    context.font = "500 11px Inter, sans-serif";
+    context.fillStyle = "#9FB0BF";
+    const days = weather.tempC.length / 24;
+    const first = new Date(weather.start).getTime();
+    for (let day = 0; day < days; day += 1) {
+      const label = new Intl.DateTimeFormat("en-US", width < 420 ? { weekday: "short" } : { weekday: "short", day: "numeric" }).format(new Date(first + day * 86400000));
+      context.fillText(label, xForHour(day * 24 + 12) - context.measureText(label).width / 2, 11);
+    }
+    context.fillText("0 °C", 4, zeroY - 4);
     this.setFrame(this.frame);
   };
 

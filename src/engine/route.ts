@@ -157,7 +157,7 @@ export function route(
   const previousNode = new Int32Array(city.nodes.length).fill(-1);
   const previousEdge = new Int32Array(city.nodes.length).fill(-1);
   const heap = new BinaryHeap();
-  const penalty = 12 * clamp(caution, 0, 1);
+  const penalty = 12 * clamp(caution, 0, 1) ** 2;
 
   distances[from] = 0;
   heap.push(from, 0);
@@ -194,7 +194,7 @@ export function route(
   nodes.reverse();
   edges.reverse();
 
-  const path: XY[] = nodes.map((node) => [city.nodes[node][0], city.nodes[node][1]]);
+  const path: XY[] = [[city.nodes[from][0], city.nodes[from][1]]];
   const safeFrame = clamp(Math.floor(frame), 0, field.frames - 1);
   const frameBase = safeFrame * field.samples.count;
   const ice: number[] = [];
@@ -212,7 +212,15 @@ export function route(
       metres += measures.length[edge];
       icyMetres += measures.icyLength[edge];
       seconds += measures.seconds[edge];
-      ice.push(endpointIce(city, field, frameBase, edge, nodes[i + 1]));
+      // Walk every sample, not just the corners: ice often sits in the middle of a block.
+      const first = field.samples.first[edge];
+      const last = field.samples.first[edge + 1] - 1;
+      const forward = city.edges[edge][0] === nodes[i];
+      for (let step = 1; step <= last - first; step++) {
+        const sample = forward ? first + step : last - step;
+        path.push([field.samples.x[sample], field.samples.y[sample]]);
+        ice.push(field.ice[frameBase + sample] / 20);
+      }
     }
   }
 
