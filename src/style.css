@@ -1,0 +1,407 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #07101f;
+  color: #f4f7fa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background: #07101f;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#app canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.wordmark {
+  position: fixed;
+  top: 24px;
+  left: 28px;
+  z-index: 4;
+  pointer-events: none;
+  text-shadow: 0 1px 10px rgba(2, 7, 13, 0.72);
+}
+
+.wordmark h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.wordmark p {
+  margin: 5px 0 0;
+  color: #9fb0bf;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.comparison {
+  position: fixed;
+  top: 50%;
+  right: 34px;
+  z-index: 4;
+  width: 310px;
+  transform: translateY(-50%);
+  text-shadow: 0 1px 10px rgba(2, 7, 13, 0.78);
+}
+
+.route-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+}
+
+.route-columns section {
+  min-width: 0;
+}
+
+.route-columns h2 {
+  margin: 0 0 8px;
+  color: #9fb0bf;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.hero {
+  margin: 0;
+  font-size: 56px;
+  line-height: 0.95;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero .unit {
+  font-size: 23px;
+  font-weight: 500;
+  color: #dbe4eb;
+}
+
+.metric {
+  margin: 7px 0 0;
+  color: #9fb0bf;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.minutes {
+  margin: 8px 0 0;
+  color: #f4f7fa;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.verdict {
+  margin: 21px 0 18px;
+  color: #f4f7fa;
+  font-size: 15px;
+  line-height: 1.42;
+}
+
+.caution-label {
+  display: block;
+  margin: 0 0 5px;
+  color: #9fb0bf;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+#caution {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+#caution::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(244, 247, 250, 0.32);
+}
+
+#caution::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 2px solid #0b1118;
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #ffe08a;
+  box-shadow: 0 1px 7px rgba(2, 7, 13, 0.7);
+}
+
+#caution::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(244, 247, 250, 0.32);
+}
+
+#caution::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #0b1118;
+  border-radius: 50%;
+  background: #ffe08a;
+  box-shadow: 0 1px 7px rgba(2, 7, 13, 0.7);
+}
+
+#caution:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 5px;
+  border-radius: 999px;
+}
+
+.time-ui {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 126px;
+  gap: 18px;
+  align-items: stretch;
+  height: 104px;
+  padding: 16px 24px 18px;
+  background: rgba(5, 10, 16, 0.9);
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #0b1118;
+  background: #f4f7fa;
+  cursor: pointer;
+}
+
+.play-glyph {
+  display: block;
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-left: 14px solid #0b1118;
+}
+
+.play[aria-pressed="true"] .play-glyph {
+  width: 13px;
+  height: 17px;
+  margin-left: 0;
+  border-top: 0;
+  border-bottom: 0;
+  border-left: 4px solid #0b1118;
+  border-right: 4px solid #0b1118;
+}
+
+.play:focus-visible,
+.strip:focus-visible,
+#retry:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 3px;
+}
+
+.strip {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.strip canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.strip-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: #ffe08a;
+  box-shadow: 0 0 0 1px rgba(11, 17, 24, 0.32);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.clock {
+  align-self: center;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-date {
+  color: #9fb0bf;
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 500;
+}
+
+.clock-time {
+  display: block;
+  margin-top: 3px;
+  color: #f4f7fa;
+  font-size: 29px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+.footer {
+  position: fixed;
+  bottom: 112px;
+  left: 24px;
+  z-index: 4;
+  max-width: min(620px, calc(100vw - 48px));
+  margin: 0;
+  color: #9fb0bf;
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(2, 7, 13, 0.75);
+}
+
+.status {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #07101f;
+  color: #f4f7fa;
+  text-align: center;
+}
+
+.status p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+#retry {
+  margin-top: 20px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  color: #0b1118;
+  background: #f4f7fa;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .wordmark {
+    top: 18px;
+    left: 20px;
+  }
+
+  .wordmark h1 {
+    font-size: 21px;
+  }
+
+  .wordmark p {
+    font-size: 13px;
+  }
+
+  .comparison {
+    top: auto;
+    right: 20px;
+    bottom: 150px;
+    left: 20px;
+    width: auto;
+    transform: none;
+  }
+
+  .route-columns {
+    gap: 20px;
+  }
+
+  .hero {
+    font-size: 44px;
+  }
+
+  .hero .unit {
+    font-size: 19px;
+  }
+
+  .verdict {
+    margin: 14px 0 12px;
+    font-size: 14px;
+  }
+
+  .time-ui {
+    grid-template-columns: 44px minmax(0, 1fr) 88px;
+    gap: 10px;
+    height: 118px;
+    padding: 14px 14px 16px;
+  }
+
+  .play {
+    width: 42px;
+    height: 42px;
+  }
+
+  .clock-date {
+    font-size: 11px;
+  }
+
+  .clock-time {
+    font-size: 23px;
+  }
+
+  .footer {
+    bottom: 124px;
+    left: 20px;
+    max-width: calc(100vw - 40px);
+    font-size: 11px;
+  }
+}

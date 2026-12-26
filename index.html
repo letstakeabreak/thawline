@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Thawline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <main id="app" aria-label="3D neighbourhood ice map"></main>
+
+    <header class="wordmark">
+      <h1>Thawline</h1>
+      <p>The walk the sun already cleared.</p>
+    </header>
+
+    <aside id="comparison" class="comparison" aria-label="Route comparison" hidden>
+      <div class="route-columns">
+        <section>
+          <h2>Shortest</h2>
+          <p class="hero"><span id="shortest-ice">-</span><span class="unit"> m</span></p>
+          <p class="metric">metres of likely ice</p>
+          <p id="shortest-minutes" class="minutes">-</p>
+        </section>
+        <section>
+          <h2>Thawline</h2>
+          <p class="hero"><span id="thawline-ice">-</span><span class="unit"> m</span></p>
+          <p class="metric">metres of likely ice</p>
+          <p id="thawline-minutes" class="minutes">-</p>
+        </section>
+      </div>
+      <p id="verdict" class="verdict">Choose two points on the map.</p>
+      <label class="caution-label" for="caution">How far out of your way?</label>
+      <input id="caution" type="range" min="0" max="1" step="0.01" value="0.65" />
+    </aside>
+
+    <section id="time-ui" class="time-ui" aria-label="Storm timeline" hidden>
+      <button id="play" class="play" type="button" aria-label="Play" aria-pressed="false">
+        <span class="play-glyph" aria-hidden="true"></span>
+      </button>
+      <div id="strip" class="strip" role="slider" tabindex="0" aria-label="Time, February 22 to February 27, 2026">
+        <canvas id="strip-canvas"></canvas>
+        <div id="strip-cursor" class="strip-cursor" aria-hidden="true"></div>
+      </div>
+      <div class="clock">
+        <div id="clock-date" class="clock-date"></div>
+        <time id="clock-time" class="clock-time"></time>
+      </div>
+    </section>
+
+    <footer class="footer">Ice is modelled, not observed. © OpenStreetMap contributors. Weather data by Open-Meteo.com.</footer>
+
+    <div id="status" class="status" role="status">
+      <p id="status-message">Replaying the storm... 0%</p>
+      <button id="retry" type="button" hidden>Retry</button>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
